@@ -1,0 +1,24 @@
+{
+  "lesson": {
+    "examples": [
+      {"sample_id": "A", "name": "相邻比较", "text": "从第二项开始逐对比较相邻数。"},
+      {"sample_id": "B", "name": "尾部长度", "text": "为每个位置记一个以它结尾的长度。"},
+      {"sample_id": "X", "name": "扫描计长", "text": "满足非降便把当前长度加一，否则置一，扫描时取最大值。"},
+      {"sample_id": "Y", "name": "本格递推", "text": "本格不小于前格则在前格长度上加一，否则从一开始。"},
+      {"sample_id": "Z", "name": "输出检查", "text": "当前只需保留上一格的长度，更新全程最大值并在结束时输出。"},
+      {"sample_id": "D", "name": "单数用例", "text": "先用一个只含一个数的输入核对读入。"}
+    ],
+    "groups": [
+      {"group_id": "scan", "members": ["A", "X"]},
+      {"group_id": "table", "members": ["B", "Y"]},
+      {"group_id": "rolling", "members": ["Y", "Z"]}
+    ]
+  },
+  "round": {"round_id": "sat-am", "participants": [{"learner_id": "lin", "consoles": ["east", "west"]}]},
+  "requests": {
+    "original": {"round_id": "sat-am", "learner_id": "lin", "console_id": "east", "request_id": "original", "candidates": ["A", "B"]},
+    "fallback": {"round_id": "sat-am", "learner_id": "lin", "grant_id": "original", "request_id": "backup", "candidates": ["X", "Y"]},
+    "unrelated": {"round_id": "sat-am", "learner_id": "lin", "console_id": "west", "request_id": "unrelated", "candidates": ["D"]},
+    "after_unused": {"round_id": "sat-am", "learner_id": "lin", "console_id": "west", "request_id": "ask-z", "candidates": ["Z"]}
+  }
+}
