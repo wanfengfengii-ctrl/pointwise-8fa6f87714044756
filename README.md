@@ -31,6 +31,7 @@ python3 -B -m rounds.local_office --db "$scratch/office.sqlite3" --port 8011 --d
 | `/open` | `round_id`、`lesson_id`、`participants` 为 `{learner_id,consoles}` 数组 | 绑定课例的开放轮次 |
 | `/round` | `round_id` | 原轮次、固定课例和台位绑定 |
 | `/issue` | `round_id`、`learner_id`、`console_id`、`request_id`、`candidates` | `issued`、`pending` 或 `denied` |
+| `/fallbacks` | `round_id`、`learner_id`、`grant_id`、`request_id`、`candidates` | `issued`、`denied` 及公布口径 `policy` |
 | `/grant` | `round_id`、`grant_id` | 按号查阅已签出的原券 |
 | `/reconcile` | `round_id`、`grant_id` | 核回现场结果，返回已采信的终局或 `pending` |
 | `/retire` | `round_id`、`grant_id`、`request_id` | 请求现场结清并核回同一结果 |
@@ -40,6 +41,8 @@ python3 -B -m rounds.local_office --db "$scratch/office.sqlite3" --port 8011 --d
 `lesson_id` 为正整数，其他请求标识为非空字符串。组成员按样例号集合保存。组成员必须在本次发布中，组不能为空。样例号和组号在课例内各自唯一。同文异号是不同样例。同轮每台只能绑定一个学员。`candidates` 是非空、无重复的样例号数组，顺序是原参的一部分。
 
 `issued` 带 `grant` 和 `delivery`。本轮 `grant_id` 与签出该券的 `request_id` 相同。`delivery: pending` 表示已签原券等待补装，以原请求同参重试即可补送。待核请求同参重试会重新判断。已签和已明确拒绝的请求同参返回原裁决，改参冲突。轮次关闭后仍可查阅原券和复领原裁决。
+
+兜底提示按 `FALLBACKS.md` 办理：`grant_id` 绑定该学员唯一已签未核的原普通券并沿用原台，签出券号等于 `request_id`。兜底在原券每种可能终局下都至少留有一个安全备用项才签出。服务公布一种口径 `policy`（`first_safe` 或 `any_safe`），现场只准首显一次。兜底首显受原券现场终局约束，原券未明时待核。
 
 资格计算针对同轮同学员。核实实显只加入原执所指样例。每张已签未核券只可能贡献其候选中的一项，也可能不贡献。新券任一选项会补齐任一组时，在该累计集合中整张券不安全。所有累计集合都安全才签出，全部不安全则拒绝，其余待核。例如解法组是 A、B、C，A 已核实，未核券可选 B 或 X，C 待核而 D 可发。核回 B 后 C 拒绝，核回 X 或确认未用后可按原号续领 C。
 

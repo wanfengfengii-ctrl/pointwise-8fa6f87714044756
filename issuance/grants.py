@@ -1,8 +1,11 @@
 from dataclasses import dataclass
 
 from http_json import ApiError, encode_json, require_array, require_text
-from issuance.eligibility import EligibilityVerdict, classify_request
-from issuance.queries import get_issue_request, get_learner_evidence
+from issuance.eligibility import EligibilityVerdict, classify_seen_sets
+from issuance.joint import joint_states
+from issuance.queries import (
+    confirmed_samples, get_issue_request, get_learner_vouchers,
+)
 from materials.examples import Example
 from materials.queries import get_lesson
 from rounds.consoles import require_bound_console
@@ -87,8 +90,10 @@ def issue_grant(path, round_id, learner_id, console_id, request_id, raw_candidat
         lesson = get_lesson(connection, current['lesson_id'])
         if any(sample_id not in lesson.examples for sample_id in candidates):
             raise ApiError(400, 'unknown_candidate')
-        confirmed, outstanding = get_learner_evidence(connection, round_id, learner_id)
-        verdict = classify_request(lesson.groups, confirmed, outstanding, candidates)
+        vouchers = get_learner_vouchers(connection, round_id, learner_id)
+        verdict = classify_seen_sets(
+            lesson.groups, joint_states(vouchers, confirmed_samples(vouchers)), candidates,
+        )
         grant = None
         if verdict == EligibilityVerdict.ISSUED:
             grant = Grant(

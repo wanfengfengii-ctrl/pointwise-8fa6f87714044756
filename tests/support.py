@@ -152,6 +152,10 @@ class Lab:
         return self.office('/issue', round_id=round_id, learner_id=learner_id, console_id=console_id,
                            request_id=request_id, candidates=list(candidates))
 
+    def fallback(self, request_id, *candidates, round_id=ROUND, learner_id='lin', grant_id='original'):
+        return self.office('/fallbacks', round_id=round_id, learner_id=learner_id,
+                           grant_id=grant_id, request_id=request_id, candidates=list(candidates))
+
     def present(self, grant_id, sample_id, *, round_id=ROUND, console_id='east'):
         return self.console('/present', round_id=round_id, grant_id=grant_id,
                             console_id=console_id, sample_id=sample_id)

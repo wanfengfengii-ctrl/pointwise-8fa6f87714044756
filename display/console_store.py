@@ -27,6 +27,7 @@ def initialize_display_schema(connection):
             sample_id TEXT,
             name TEXT,
             text TEXT,
+            basis_json TEXT,
             PRIMARY KEY (round_id, grant_id),
             FOREIGN KEY (round_id, grant_id) REFERENCES installed_grants (round_id, grant_id),
             UNIQUE (round_id, sequence),
@@ -49,6 +50,13 @@ def initialize_display_schema(connection):
             PRIMARY KEY (round_id, request_id)
         );
     ''')
+    ensure_column(connection, 'terminal_outcomes', 'basis_json', 'TEXT')
+
+
+def ensure_column(connection, table, column, definition):
+    columns = {row['name'] for row in connection.execute(f'PRAGMA table_info({table})')}
+    if column not in columns:
+        connection.execute(f'ALTER TABLE {table} ADD COLUMN {column} {definition}')
 
 
 @contextmanager

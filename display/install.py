@@ -4,6 +4,8 @@ from display.console_store import display_write
 from http_json import ApiError, encode_json, require_object, require_positive_int, require_text
 from materials.examples import collect_examples
 
+OPTIONAL_TEXT = ('original_grant_id', 'policy')
+
 
 def get_installed_grant(connection, round_id, grant_id):
     row = connection.execute('''
@@ -22,6 +24,11 @@ def install_grant(path, raw):
     grant['examples'] = [
         example.to_dict() for example in collect_examples(raw.get('examples')).values()
     ]
+    for field in OPTIONAL_TEXT:
+        if raw.get(field) is not None:
+            grant[field] = require_text(raw.get(field), field)
+    if raw.get('promise') is not None:
+        grant['promise'] = require_object(raw.get('promise'))
     round_id, grant_id = grant['round_id'], grant['grant_id']
     with display_write(path) as connection:
         original = get_installed_grant(connection, round_id, grant_id)

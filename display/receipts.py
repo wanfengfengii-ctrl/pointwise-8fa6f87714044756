@@ -1,3 +1,4 @@
+import json
 from dataclasses import asdict, dataclass
 
 
@@ -8,6 +9,13 @@ class DisplayReceipt:
     sample_id: str
     name: str
     text: str
+    basis: dict | None = None
+
+    def to_dict(self):
+        result = asdict(self)
+        if result['basis'] is None:
+            del result['basis']
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,16 +32,19 @@ class GrantOutcome:
         if self.status != 'pending':
             result.update(learner_id=self.learner_id, console_id=self.console_id)
         if self.receipt is not None:
-            result['receipt'] = asdict(self.receipt)
+            result['receipt'] = self.receipt.to_dict()
         return result
 
 
 def outcome_from_row(row):
     receipt = None
+    basis = None
+    if row['basis_json'] is not None:
+        basis = json.loads(row['basis_json'])
     if row['status'] == 'displayed':
         receipt = DisplayReceipt(
             f"{row['round_id']}:{row['sequence']}", row['sequence'],
-            row['sample_id'], row['name'], row['text'],
+            row['sample_id'], row['name'], row['text'], basis,
         )
     return GrantOutcome(
         row['round_id'], row['grant_id'], row['status'], row['learner_id'], row['console_id'], receipt,

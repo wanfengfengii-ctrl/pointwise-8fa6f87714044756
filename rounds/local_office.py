@@ -6,8 +6,9 @@ from closing.readiness import get_unsettled_grants
 from closing.seal import initialize_record_schema, seal_round
 from http_json import ApiError, JsonHandler, JsonServer, require_positive_int, require_text
 from issuance.display_client import DisplayClient
+from issuance.fallbacks import initialize_fallback_schema, request_fallback
 from issuance.grants import initialize_issue_schema, issue_grant
-from issuance.queries import get_grant
+from issuance.queries import find_grant
 from issuance.reconcile import apply_outcome
 from materials.queries import get_lesson
 from materials.releases import initialize_material_schema, publish_lesson
@@ -22,6 +23,7 @@ def initialize_office(path):
         initialize_material_schema(connection)
         initialize_round_schema(connection)
         initialize_issue_schema(connection)
+        initialize_fallback_schema(connection)
         initialize_record_schema(connection)
 
 
@@ -46,7 +48,7 @@ class OfficeHandler(JsonHandler):
             if record is None:
                 raise ApiError(404, 'unknown_record')
             return record
-        if route not in ('/round', '/issue', '/grant', '/reconcile', '/retire', '/seal'):
+        if route not in ('/round', '/issue', '/fallbacks', '/grant', '/reconcile', '/retire', '/seal'):
             raise ApiError(404, 'unknown_route')
 
         round_id = require_text(body.get('round_id'), 'round_id')
@@ -54,6 +56,8 @@ class OfficeHandler(JsonHandler):
             return self.read_round(round_id)
         if route == '/issue':
             return self.issue(round_id, body)
+        if route == '/fallbacks':
+            return self.fallback(round_id, body)
         if route == '/seal':
             request_id = require_text(body.get('request_id'), 'request_id')
             return self.seal(round_id, request_id)
@@ -78,10 +82,20 @@ class OfficeHandler(JsonHandler):
             result['delivery'] = 'installed' if installed else 'pending'
         return result
 
+    def fallback(self, round_id, body):
+        result = request_fallback(
+            self.server.db_path, round_id, body.get('learner_id'), body.get('grant_id'),
+            body.get('request_id'), body.get('candidates'),
+        )
+        if result['status'] == 'issued':
+            installed = self.server.display_client.install(result['grant'])
+            result['delivery'] = 'installed' if installed else 'pending'
+        return result
+
     def read_or_settle_grant(self, route, round_id, grant_id, body):
         path = self.server.db_path
         with closing(open_office_store(path)) as connection:
-            grant = get_grant(connection, round_id, grant_id)
+            grant = find_grant(connection, round_id, grant_id)
         if grant is None:
             raise ApiError(404, 'unknown_grant')
         if route == '/grant':
